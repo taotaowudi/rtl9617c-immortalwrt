@@ -391,16 +391,36 @@ if [ "$USES_IMMORTAL_LUCI" != "true" ]; then
 fi
 
 # ---------------------------------------------------------
-# luci-theme-flux 主题（自包含 OpenWrt 包，直接放 package/）
+# Vantage 主题 + 仪表盘（面向 OpenWrt 25.12 / apk）
 # ---------------------------------------------------------
-if ! clone https://github.com/waynesg/luci-theme-flux.git "$PKG_DIR/luci-theme-flux" main; then
-  echo "::error::luci-theme-flux 拉取失败"
+VANTAGE_ROOT="$(mktemp -d)"
+VANTAGE_TMP="$VANTAGE_ROOT/luci-theme-vantage"
+if ! clone https://github.com/anothaDev/luci-theme-vantage.git "$VANTAGE_TMP"; then
+  echo "::error::luci-theme-vantage 拉取失败"
+  rm -rf "$VANTAGE_ROOT"
   exit 1
 fi
-if [ ! -f "$PKG_DIR/luci-theme-flux/Makefile" ]; then
-  echo "::error::luci-theme-flux 缺少 Makefile，仓库结构可能变化"
-  exit 1
-fi
+
+# 基础主题 + 仪表盘（必装）
+rm -rf "$PKG_DIR/luci-theme-vantage" "$PKG_DIR/luci-app-vantage"
+cp -r "$VANTAGE_TMP/luci-theme-vantage" "$PKG_DIR/"
+cp -r "$VANTAGE_TMP/luci-app-vantage" "$PKG_DIR/"
+
+# 可选 add-on（按需保留，不需要的注释掉）
+cp -r "$VANTAGE_TMP/luci-app-vantage-updater" "$PKG_DIR/"
+# cp -r "$VANTAGE_TMP/luci-app-vantage-traffic" "$PKG_DIR/"
+# cp -r "$VANTAGE_TMP/luci-app-vantage-tailscale" "$PKG_DIR/"
+# cp -r "$VANTAGE_TMP/luci-app-vantage-aps" "$PKG_DIR/"
+
+rm -rf "$VANTAGE_ROOT"
+
+for d in luci-theme-vantage luci-app-vantage; do
+  if [ ! -f "$PKG_DIR/$d/Makefile" ]; then
+    echo "::error::$d 缺少 Makefile，Vantage 仓库结构可能变化"
+    exit 1
+  fi
+done
+echo "✅ 已就绪: luci-theme-vantage / luci-app-vantage"
 
 echo "=========================================="
 echo "diy-part1.sh 完成"
