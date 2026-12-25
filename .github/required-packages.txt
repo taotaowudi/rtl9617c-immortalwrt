@@ -119,6 +119,9 @@ luci-app-rtl9617c-status-temp
 luci-app-rtl9617c-client-stats
 luci-app-rtl9617c-pon-bridge
 openssh-sftp-server
+ttyd
+luci-app-ttyd
+luci-i18n-ttyd-zh-cn
 
 # ---------------------------------------------------------------
 # 机型专属功能包（FXS 电话 / FTTR）由 diy-part1.sh 注入 image/Makefile 的
