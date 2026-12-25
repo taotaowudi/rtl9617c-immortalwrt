@@ -112,7 +112,9 @@ libstdcpp
 libpthread
 librt
 kmod-ovpn-backports
-luci-theme-flux
+luci-theme-vantage=y
+luci-app-vantage=y
+luci-app-vantage-updater
 
 # ---------------------------------------------------------------
 # 机型专属功能包（FXS 电话 / FTTR）由 diy-part1.sh 注入 image/Makefile 的
