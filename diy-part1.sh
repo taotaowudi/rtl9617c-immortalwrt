@@ -390,6 +390,18 @@ if [ "$USES_IMMORTAL_LUCI" != "true" ]; then
   fi
 fi
 
+# ---------------------------------------------------------
+# luci-theme-flux 主题（自包含 OpenWrt 包，直接放 package/）
+# ---------------------------------------------------------
+if ! clone https://github.com/waynesg/luci-theme-flux.git "$PKG_DIR/luci-theme-flux" main; then
+  echo "::error::luci-theme-flux 拉取失败"
+  exit 1
+fi
+if [ ! -f "$PKG_DIR/luci-theme-flux/Makefile" ]; then
+  echo "::error::luci-theme-flux 缺少 Makefile，仓库结构可能变化"
+  exit 1
+fi
+
 echo "=========================================="
 echo "diy-part1.sh 完成"
 echo "=========================================="
