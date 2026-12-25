@@ -96,8 +96,8 @@ kmod-ip6tables
 kmod-ipt-nat6
 kmod-dummy
 libopenssl-conf
-luci-app-filebrowser
-luci-i18n-filebrowser-zh-cn
+luci-app-filemanager
+luci-i18n-filemanager-zh-cn
 ipset
 nftables-json
 !docker
