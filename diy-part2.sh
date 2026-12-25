@@ -55,6 +55,12 @@ else
   echo "::warning::files/www/iptv.m3u8 不存在，固件将不含 IPTV 列表"
 fi
 
+mkdir -p files/etc/apk/keys files/etc/apk/repositories.d
+wget -O files/etc/apk/keys/vantage-signing.pem \
+  https://anothadev.github.io/luci-theme-vantage/vantage-signing.pem
+echo 'https://anothadev.github.io/luci-theme-vantage/25.12/packages.adb' \
+  > files/etc/apk/repositories.d/customfeeds.list
+
 echo "=========================================="
 echo "diy-part2.sh 完成"
 echo "=========================================="
