@@ -12,9 +12,6 @@
 name: Realtek Taurus ImmortalWrt Builder
 
 on:
-  push:
-    branches:
-      - '**'
   repository_dispatch:
   workflow_dispatch:
     inputs:
