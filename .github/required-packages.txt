@@ -112,8 +112,8 @@ libstdcpp
 libpthread
 librt
 kmod-ovpn-backports
-luci-theme-vantage=y
-luci-app-vantage=y
+luci-theme-vantage
+luci-app-vantage
 luci-app-vantage-updater
 
 # ---------------------------------------------------------------
