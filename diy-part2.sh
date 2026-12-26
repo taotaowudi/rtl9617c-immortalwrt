@@ -24,13 +24,24 @@ echo "=========================================="
 # ---------------------------------------------------------
 # 1. 修改 config_generate 的默认值（首次开机生成的 /etc/config/system）
 #   只动时区，LAN / 主机名等保持上游。
+#   config_generate 实际写法是：
+#     set system.@system[-1].timezone='GMT0'
+#     set system.@system[-1].zonename='UTC'
 # ---------------------------------------------------------
 CFG="package/base-files/files/bin/config_generate"
 
 if [ -f "$CFG" ]; then
-  sed -i "s/option timezone.*/option timezone 'CST-8'/" "$CFG"
-  sed -i "s/option zonename.*/option zonename 'Asia\/Shanghai'/" "$CFG"
-  echo "✅ config_generate 默认时区 -> CST-8 / Asia/Shanghai"
+  sed -i "s/set system.@system\[-1\].timezone=.*/set system.@system[-1].timezone='CST-8'/" "$CFG"
+  sed -i "s/set system.@system\[-1\].zonename=.*/set system.@system[-1].zonename='Asia\/Shanghai'/" "$CFG"
+
+  if grep -q "set system.@system\[-1\].timezone='CST-8'" "$CFG" && \
+     grep -q "set system.@system\[-1\].zonename='Asia\/Shanghai'" "$CFG"; then
+    echo "✅ config_generate 默认时区 -> CST-8 / Asia/Shanghai"
+  else
+    echo "::error::config_generate 时区替换失败"
+    grep -n 'timezone\|zonename' "$CFG" || true
+    exit 1
+  fi
 else
   echo "::warning::未找到 $CFG，跳过默认值修改"
 fi
@@ -55,6 +66,9 @@ else
   echo "::warning::files/www/iptv.m3u8 不存在，固件将不含 IPTV 列表"
 fi
 
+# ---------------------------------------------------------
+# 3. Vantage APK 源与公钥
+# ---------------------------------------------------------
 mkdir -p files/etc/apk/keys files/etc/apk/repositories.d
 wget -O files/etc/apk/keys/vantage-signing.pem \
   https://anothadev.github.io/luci-theme-vantage/vantage-signing.pem
