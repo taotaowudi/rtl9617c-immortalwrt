@@ -6,27 +6,19 @@
 #
 #   1) 时区 Asia/Shanghai (CST-8)
 #   2) 校验 files/www/iptv.m3u8 是否被带入（只校验，不生成）
+#   3) Vantage APK 源与公钥
+#   4) apk 官方源切换 NJU 国内镜像，并过滤无效自定义源
 #
-# 本仓库原则：**除下面这两项，其余全部保持 ponwrt 上游默认**。
-#   - 不改默认 LAN 地址（上游 192.168.1.1）
-#   - 不改主机名（上游 OpenWrt）
-#   - 不改主题（ponwrt 用 ImmortalWrt 的 luci feeds，默认已是 argon）
-#   - 不加固件版本后缀（保持上游 DISTRIB_DESCRIPTION 原样）
-#
-# 想改其中任何一项时，在对应位置显式加回改写逻辑即可。
+# 本仓库原则：除上面几项外，保持 ponwrt 上游默认。
 
 set -euo pipefail
 
 echo "=========================================="
-echo "默认值定制：时区 (diy-part2.sh)"
+echo "默认值定制：时区 / APK 源 (diy-part2.sh)"
 echo "=========================================="
 
 # ---------------------------------------------------------
 # 1. 修改 config_generate 的默认值（首次开机生成的 /etc/config/system）
-#   只动时区，LAN / 主机名等保持上游。
-#   config_generate 实际写法是：
-#     set system.@system[-1].timezone='GMT0'
-#     set system.@system[-1].zonename='UTC'
 # ---------------------------------------------------------
 CFG="package/base-files/files/bin/config_generate"
 
@@ -48,10 +40,6 @@ fi
 
 # ---------------------------------------------------------
 # 2. 校验 IPTV 列表已随 files/ 带入
-#    workflow 在上一步已执行 `mv files openwrt/files`，OpenWrt 构建系统会把
-#    files/ 的内容原样覆盖进 rootfs。这里只做存在性与内容校验，出问题早报错。
-#    → 最终固件里的路径：/www/iptv.m3u8
-#    → 访问地址：http://192.168.1.1/iptv.m3u8
 # ---------------------------------------------------------
 IPTV="files/www/iptv.m3u8"
 
@@ -70,10 +58,46 @@ fi
 # 3. Vantage APK 源与公钥
 # ---------------------------------------------------------
 mkdir -p files/etc/apk/keys files/etc/apk/repositories.d
+
 wget -O files/etc/apk/keys/vantage-signing.pem \
   https://anothadev.github.io/luci-theme-vantage/vantage-signing.pem
+
 echo 'https://anothadev.github.io/luci-theme-vantage/25.12/packages.adb' \
   > files/etc/apk/repositories.d/customfeeds.list
+
+# ---------------------------------------------------------
+# 4. 替换 apk 官方源为 NJU 镜像，并过滤无效自定义源
+# ---------------------------------------------------------
+MIRROR="https://mirror.nju.edu.cn/immortalwrt"
+TEST_URL="$MIRROR/snapshots/packages/aarch64_cortex-a53/base/packages.adb"
+REPO_DIR="files/etc/apk/repositories.d"
+
+if curl -fsI --max-time 10 "$TEST_URL" >/dev/null 2>&1; then
+  echo "✅ NJU 镜像可用，替换默认 apk 源"
+  # 若模板文件里已有官方域名，直接替换
+  grep -rl 'downloads.immortalwrt.org' package/base-files/files/ 2>/dev/null \
+    | xargs -r sed -i "s|https://downloads.immortalwrt.org|$MIRROR|g" || true
+
+  # 同时覆盖/补充 repositories.d 下的静态列表（若存在）
+  for f in "$REPO_DIR"/*.list; do
+    [ -f "$f" ] || continue
+    sed -i "s|https://downloads.immortalwrt.org|$MIRROR|g" "$f"
+  done
+else
+  echo "::warning::NJU 镜像不可用，保留官方源"
+fi
+
+# 过滤掉已知无效源（只清掉在线源条目，不影响已经编译进固件的包）
+for f in "$REPO_DIR"/*.list; do
+  [ -f "$f" ] || continue
+  sed -i -E '/targets\/taurus\/generic/d; /packages\/aarch64_cortex-a53\/fttr(\/|_core)/d; /rtl9617c_toys/d' "$f"
+done
+
+# 如果构建模板中硬编码了这些无效路径，也一并从模板中过滤掉
+if [ -d package/base-files/files/etc/apk/repositories.d ]; then
+  sed -i -E '/targets\/taurus\/generic/d; /packages\/aarch64_cortex-a53\/fttr(\/|_core)/d; /rtl9617c_toys/d' \
+    package/base-files/files/etc/apk/repositories.d/*.list 2>/dev/null || true
+fi
 
 echo "=========================================="
 echo "diy-part2.sh 完成"
