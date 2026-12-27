@@ -65,40 +65,6 @@ wget -O files/etc/apk/keys/vantage-signing.pem \
 echo 'https://anothadev.github.io/luci-theme-vantage/25.12/packages.adb' \
   > files/etc/apk/repositories.d/customfeeds.list
 
-# ---------------------------------------------------------
-# 4. 替换 apk 官方源为 NJU 镜像，并过滤无效自定义源
-# ---------------------------------------------------------
-MIRROR="https://mirror.nju.edu.cn/immortalwrt"
-TEST_URL="$MIRROR/snapshots/packages/aarch64_cortex-a53/base/packages.adb"
-REPO_DIR="files/etc/apk/repositories.d"
-
-if curl -fsI --max-time 10 "$TEST_URL" >/dev/null 2>&1; then
-  echo "✅ NJU 镜像可用，替换默认 apk 源"
-  # 若模板文件里已有官方域名，直接替换
-  grep -rl 'downloads.immortalwrt.org' package/base-files/files/ 2>/dev/null \
-    | xargs -r sed -i "s|https://downloads.immortalwrt.org|$MIRROR|g" || true
-
-  # 同时覆盖/补充 repositories.d 下的静态列表（若存在）
-  for f in "$REPO_DIR"/*.list; do
-    [ -f "$f" ] || continue
-    sed -i "s|https://downloads.immortalwrt.org|$MIRROR|g" "$f"
-  done
-else
-  echo "::warning::NJU 镜像不可用，保留官方源"
-fi
-
-# 过滤掉已知无效源（只清掉在线源条目，不影响已经编译进固件的包）
-for f in "$REPO_DIR"/*.list; do
-  [ -f "$f" ] || continue
-  sed -i -E '/targets\/taurus\/generic/d; /packages\/aarch64_cortex-a53\/fttr(\/|_core)/d; /rtl9617c_toys/d' "$f"
-done
-
-# 如果构建模板中硬编码了这些无效路径，也一并从模板中过滤掉
-if [ -d package/base-files/files/etc/apk/repositories.d ]; then
-  sed -i -E '/targets\/taurus\/generic/d; /packages\/aarch64_cortex-a53\/fttr(\/|_core)/d; /rtl9617c_toys/d' \
-    package/base-files/files/etc/apk/repositories.d/*.list 2>/dev/null || true
-fi
-
 echo "=========================================="
 echo "diy-part2.sh 完成"
 echo "=========================================="
