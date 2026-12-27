@@ -1,0 +1,10 @@
+#!/bin/sh
+
+F=/etc/apk/repositories.d/distfeeds.list
+
+if [ -f "$F" ]; then
+  sed -i 's|https://downloads.immortalwrt.org|https://mirror.nju.edu.cn/immortalwrt|g' "$F"
+  sed -i -E '/targets\/taurus\/generic/s/^/# /; /packages\/aarch64_cortex-a53\/fttr(\/|_core)/s/^/# /; /rtl9617c_toys/s/^/# /' "$F"
+fi
+
+exit 0
